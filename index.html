@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="720">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>783 Omnigent · Agent 角色卡生成</title>
+<style>
+:root {
+  --bg: #1A1B26; --surface: #24283B; --surface2: #2a2f45; --border: #3b4170;
+  --text: #c0caf5; --muted: #565f89; --accent: #7AA2F7; --accent2: #bb9af7;
+  --gradient-1: #7AA2F7; --gradient-2: #bb9af7;
+  --good: #9ECE6A; --warn: #E0AF68; --bad: #F7768E;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; line-height: 1.7; overflow-x: hidden; }
+#particles-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.content { position: relative; z-index: 1; }
+.hero {
+  position: relative; min-height: 90vh; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center; padding: 6rem 2rem;
+  background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(122,162,247,0.18) 0%, transparent 70%),
+              radial-gradient(ellipse 60% 40% at 70% 80%, rgba(187,154,247,0.12) 0%, transparent 60%), var(--bg);
+}
+.hero-badge { display: inline-block; padding: 0.35rem 1.2rem; border: 1px solid var(--accent); border-radius: 2rem; color: var(--accent); font-size: 0.78rem; letter-spacing: 0.1em; margin-bottom: 2rem; background: rgba(122,162,247,0.08); }
+.hero h1 { font-size: clamp(3rem, 8vw, 6.5rem); font-weight: 800; background: linear-gradient(135deg, var(--gradient-1), var(--gradient-2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; line-height: 1.1; margin-bottom: 1.5rem; letter-spacing: -0.02em; }
+.hero-sub { font-size: 1.2rem; color: var(--muted); max-width: 640px; margin-bottom: 2.5rem; line-height: 1.7; }
+.hero-pills { display: flex; gap: 0.6rem; flex-wrap: wrap; justify-content: center; margin-bottom: 2.5rem; }
+.pill { padding: 0.35rem 1rem; border-radius: 2rem; font-size: 0.82rem; border: 1px solid var(--border); color: var(--muted); background: var(--surface); }
+.pill-accent { background: rgba(122,162,247,0.12); border-color: rgba(122,162,247,0.4); color: var(--accent); }
+.hero-actions { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; }
+.btn { padding: 0.85rem 2.2rem; border-radius: 0.6rem; font-weight: 600; font-size: 1rem; transition: all 0.2s; cursor: pointer; border: none; text-decoration: none; display: inline-block; }
+.btn-primary { background: linear-gradient(135deg, var(--gradient-1), var(--gradient-2)); color: #fff; }
+.btn-primary:hover { opacity: 0.85; transform: translateY(-2px); box-shadow: 0 8px 24px rgba(122,162,247,0.3); }
+.btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+.theme-bar { position: fixed; top: 1rem; right: 1rem; z-index: 100; display: flex; gap: 6px; align-items: center; background: rgba(26,27,38,0.8); backdrop-filter: blur(12px); padding: 6px 10px; border-radius: 2rem; border: 1px solid var(--border); }
+.theme-label { font-size: 0.7rem; color: var(--muted); font-family: monospace; margin-right: 4px; }
+.theme-btn { width: 20px; height: 20px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; transition: transform 0.15s; padding: 0; background: none; }
+.theme-btn:hover { transform: scale(1.25); }
+.theme-btn.active { border-color: #fff; }
+.section { position: relative; max-width: 960px; margin: 0 auto; padding: 5rem 2rem; border-bottom: 1px solid var(--border); }
+.section:last-child { border-bottom: none; }
+.section-label { font-size: 0.72rem; letter-spacing: 0.15em; color: var(--accent); text-transform: uppercase; margin-bottom: 0.5rem; }
+.section h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 700; margin-bottom: 1rem; color: #fff; }
+.section h2 .g { background: linear-gradient(135deg, var(--gradient-1), var(--gradient-2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.section-intro { color: var(--muted); font-size: 1.05rem; margin-bottom: 2.5rem; max-width: 700px; }
+.feature-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1.2rem; }
+.feature-card { background: var(--surface); border: 1px solid var(--border); border-radius: 1rem; padding: 1.6rem; transition: all 0.2s; }
+.feature-card:hover { border-color: var(--accent); transform: translateY(-4px); box-shadow: 0 8px 30px rgba(122,162,247,0.12); }
+.feature-icon { width: 44px; height: 44px; border-radius: 0.75rem; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; margin-bottom: 1rem; }
+.feature-card h4 { font-size: 1rem; color: #fff; margin-bottom: 0.5rem; }
+.feature-card p { font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
+.feature-card pre { background: var(--surface2); border-radius: 0.5rem; padding: 0.8rem 1rem; font-size: 0.75rem; font-family: 'Cascadia Code', monospace; color: var(--muted); margin-top: 0.8rem; overflow-x: auto; border: 1px solid var(--border); white-space: pre-wrap; }
+.arch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+@media(max-width: 640px) { .arch-grid { grid-template-columns: 1fr; } }
+.arch-card { background: var(--surface); border: 1px solid var(--border); border-radius: 1rem; padding: 2rem; }
+.arch-card h3 { font-size: 1.2rem; color: #fff; margin-bottom: 0.3rem; }
+.arch-card .sub { font-size: 0.85rem; color: var(--muted); margin-bottom: 1.5rem; }
+.arch-card ul { list-style: none; display: flex; flex-direction: column; gap: 0.7rem; }
+.arch-card li { font-size: 0.88rem; color: var(--muted); padding-left: 1.2rem; position: relative; line-height: 1.5; }
+.arch-card li::before { content: '→'; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+.arch-badge { display: inline-block; padding: 0.25rem 0.7rem; background: var(--surface2); border-radius: 0.4rem; font-size: 0.72rem; color: var(--muted); font-family: monospace; margin-top: 1.2rem; border: 1px solid var(--border); }
+.trigger-box { background: var(--surface); border: 1px solid var(--border); border-radius: 1rem; padding: 2.5rem; text-align: center; }
+.code-block { background: var(--surface2); border: 1px solid var(--border); border-radius: 0.75rem; padding: 1.5rem 2rem; font-family: 'Cascadia Code', monospace; font-size: 0.95rem; display: inline-block; text-align: left; margin: 1.2rem 0; color: var(--text); white-space: pre; line-height: 1.8; max-width: 100%; overflow-x: auto; }
+.code-block .cmt { color: var(--muted); }
+.code-block .cmd { color: var(--accent); font-weight: 600; }
+.trigger-info { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-top: 1.5rem; }
+.info-chip { background: var(--surface2); border: 1px solid var(--border); border-radius: 0.6rem; padding: 0.7rem 1.2rem; text-align: center; }
+.info-chip .label { font-size: 0.7rem; color: var(--muted); margin-bottom: 0.25rem; font-family: monospace; }
+.info-chip .val { font-size: 0.9rem; font-weight: 700; color: var(--text); }
+.agent-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 1rem; }
+.agent-mini { background: var(--surface); border: 1px solid var(--border); border-radius: 0.85rem; padding: 1.2rem; text-align: center; transition: all 0.2s; }
+.agent-mini:hover { border-color: var(--accent); transform: translateY(-3px); box-shadow: 0 6px 20px rgba(122,162,247,0.1); }
+.agent-mini .num { font-size: 0.68rem; font-weight: 700; font-family: monospace; color: var(--accent); margin-bottom: 0.5rem; }
+.agent-mini .animal { font-size: 2rem; margin-bottom: 0.5rem; }
+.agent-mini .role { font-size: 0.78rem; color: var(--text); font-weight: 600; }
+.agent-mini .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-top: 0.4rem; }
+footer { text-align: center; padding: 3rem 2rem; color: var(--muted); font-size: 0.85rem; position: relative; }
+footer a { color: var(--accent); text-decoration: none; }
+footer a:hover { text-decoration: underline; }
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.5s ease, transform 0.5s ease; }
+.reveal.visible { opacity: 1; transform: none; }
+</style>
+</head>
+<body>
+<canvas id="particles-canvas"></canvas>
+<div class="content">
+
+<div class="hero">
+  <div class="hero-badge">HERMES SKILL #783 · AGENT ORCHESTRATION</div>
+  <h1>783 Omnigent</h1>
+  <p class="hero-sub">Omnigent 元调度框架 — 把大模型包装成能干活 Agent 的外壳（meta-harness），跑在 Claude Code 等平台</p>
+  <div class="hero-pills">
+    <span class="pill pill-accent">🎭 角色卡生成</span>
+    <span class="pill pill-accent">🤖 Maker/Checker 双层</span>
+    <span class="pill">🦉 mmx 头像</span>
+    <span class="pill">🌐 Gallery 预览</span>
+  </div>
+  <div class="hero-actions">
+    <a href="https://github.com/Fizz0x11/783-omnigent-meta-harness" target="_blank" class="btn btn-primary">GitHub</a>
+  </div>
+</div>
+
+<div class="section reveal">
+  <div class="section-label">What is Omnigent</div>
+  <h2>Agent 角色卡生成 <span class="g">全流水线</span></h2>
+  <div class="arch-grid">
+    <div class="arch-card">
+      <h3>🎭 角色卡 = Agent 的灵魂</h3>
+      <p class="sub">每个 Skill 都需要一张"角色卡"——让 AI 执行时知道自己是谁、该用什么语气、什么时候闭嘴</p>
+      <ul>
+        <li>agent.md — 7 章节角色灵魂</li>
+        <li>agent.html — mmx 头像 + base.css 可视化</li>
+        <li>agent-avatar.jpg — mmx quirky cartoon 头像</li>
+      </ul>
+    </div>
+    <div class="arch-card">
+      <h3>🔧 三层输出标准</h3>
+      <p class="sub">Omnigent 把大模型包装成能干活 Agent 的外壳</p>
+      <ul>
+        <li>Meta-harness — 定义 Agent 职责/红线</li>
+        <li>角色卡 — 人格 + 说话方式 + 交付格式</li>
+        <li>Gallery — 角色卡预览站点</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="section reveal">
+  <div class="section-label">Agent Gallery</div>
+  <h2>已生成 <span class="g">34</span> 张角色卡</h2>
+  <p class="section-intro">部分角色卡预览。完整 Gallery 在 localhost:24488 查看。</p>
+  <div class="agent-grid">
+    <div class="agent-mini"><div class="num">783</div><div class="animal">🦜</div><div class="role">Omnigent</div><div class="dot" style="background:#7AA2F7"></div></div>
+    <div class="agent-mini"><div class="num">100</div><div class="animal">🦉</div><div class="role">外挂记事本</div><div class="dot" style="background:#C09A6B"></div></div>
+    <div class="agent-mini"><div class="num">443</div><div class="animal">🦫</div><div class="role">WPS Wiki 专家</div><div class="dot" style="background:#7DCFFF"></div></div>
+    <div class="agent-mini"><div class="num">482</div><div class="animal">🐦‍⬛</div><div class="role">每日蒸馏师</div><div class="dot" style="background:#BB9AF7"></div></div>
+    <div class="agent-mini"><div class="num">561</div><div class="animal">🦉</div><div class="role">Hermes 全景导航</div><div class="dot" style="background:#4A7AED"></div></div>
+    <div class="agent-mini"><div class="num">648-1</div><div class="animal">🦉</div><div class="role">代码守夜人</div><div class="dot" style="background:#FF9E64"></div></div>
+    <div class="agent-mini"><div class="num">737</div><div class="animal">🦉</div><div class="role">Vision 管道急救</div><div class="dot" style="background:#7DCFFF"></div></div>
+    <div class="agent-mini"><div class="num">780</div><div class="animal">🦊</div><div class="role">冲突嗅探犬</div><div class="dot" style="background:#E87050"></div></div>
+    <div class="agent-mini"><div class="num">804</div><div class="animal">🦉</div><div class="role">网安技能库导航</div><div class="dot" style="background:#00D4AA"></div></div>
+    <div class="agent-mini"><div class="num">789</div><div class="animal">🦉</div><div class="role">GenAI 课程导航</div><div class="dot" style="background:#9ECE6A"></div></div>
+    <div class="agent-mini"><div class="num">720</div><div class="animal">🦜</div><div class="role">界面翻译官</div><div class="dot" style="background:#C94F2C"></div></div>
+    <div class="agent-mini"><div class="num">765</div><div class="animal">🦜</div><div class="role">Ruflo 编排</div><div class="dot" style="background:#BB9AF7"></div></div>
+  </div>
+</div>
+
+<div class="section reveal">
+  <div class="section-label">Features</div>
+  <h2>核心 <span class="g">四步流程</span></h2>
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(122,162,247,0.15)">📋</div>
+      <h4>Step 1 — 分析编号</h4>
+      <p>读 SKILL.md，提炼角色本质、性格关键词、说话风格、核心职责、红线</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(187,154,247,0.15)">🎨</div>
+      <h4>Step 2 — 定动物+配色</h4>
+      <p>选动物（🦉猫头鹰/🦜鹦鹉/🦊狐狸/🐦‍⬛乌鸦等）配唯一主题色</p>
+      <pre>color: "#C09A6B"
+animal: "🦉"</pre>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(158,206,106,0.15)">✍️</div>
+      <h4>Step 3 — 写 agent.md</h4>
+      <p>7 章节：我是谁/性格/说话方式/职责/关心的事/红线/触发方式</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(224,175,104,0.15)">🖼️</div>
+      <h4>Step 4 — mmx 头像</h4>
+      <p>mmx CLI 生成 quirky flat cartoon 头像，200×260 竖版</p>
+      <pre>--width 768 --height 1024</pre>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(122,162,247,0.15)">🌐</div>
+      <h4>Gallery 预览</h4>
+      <p>本地 gallery_server.py，端口 24488，实时预览所有角色卡</p>
+      <pre>python3 gallery_server.py</pre>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon" style="background:rgba(187,154,247,0.15)">⚡</div>
+      <h4>base.css 竖版</h4>
+      <p>统一 200×260 avatar 尺寸，avatar-ring inset:0 精确对齐</p>
+      <pre>link: agent-card-base.css</pre>
+    </div>
+  </div>
+</div>
+
+<div class="section trigger-section reveal">
+  <div class="section-label">How to Use</div>
+  <h2>立即<span class="g">开始使用</span></h2>
+  <div class="trigger-box">
+    <p style="color:var(--muted);font-size:0.9rem;margin-bottom:0.5rem">对你的 Hermes 说：</p>
+    <div class="code-block"><span class="cmt"># 触发 783，写一个角色卡</span>
+<span class="cmd">783</span> 写 agent <span class="cmt">或</span>
+<span class="cmd">783</span> 给我 xxx 写角色卡</div>
+    <div class="trigger-info">
+      <div class="info-chip"><div class="label">触发词</div><div class="val">783</div></div>
+      <div class="info-chip"><div class="label">GitHub</div><div class="val">Fizz0x11/783-omnigent-meta-harness</div></div>
+      <div class="info-chip"><div class="label">Gallery</div><div class="val">localhost:24488</div></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p>783 Omnigent · <a href="https://github.com/Fizz0x11/783-omnigent-meta-harness">GitHub</a> · Hermes Skill #783</p>
+</footer>
+
+</div>
+
+<div class="theme-bar">
+  <span class="theme-label">Theme:</span>
+  <button class="theme-btn active" style="background:#7AA2F7" onclick="setTheme('720')" title="720"></button>
+  <button class="theme-btn" style="background:#7aa2f7" onclick="setTheme('tokyo-night')" title="Tokyo Night"></button>
+  <button class="theme-btn" style="background:#bd93f9" onclick="setTheme('dracula')" title="Dracula"></button>
+  <button class="theme-btn" style="background:#fabd2f" onclick="setTheme('gruvbox-dark')" title="Gruvbox"></button>
+  <button class="theme-btn" style="background:#f4f4f0" onclick="setTheme('minimal-white')" title="Light"></button>
+</div>
+
+<script>
+(function() {
+  var canvas = document.getElementById('particles-canvas');
+  var ctx = canvas.getContext('2d');
+  var particles = [];
+  var COUNT = 60;
+  function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  function spawn() {
+    particles = [];
+    for (var i = 0; i < COUNT; i++) {
+      particles.push({
+        x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+        r: Math.random() * 1.5 + 0.5,
+        vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3,
+        alpha: Math.random() * 0.4 + 0.1,
+        color: Math.random() > 0.5 ? '122,162,247' : '187,154,247'
+      });
+    }
+  }
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (var i = 0; i < particles.length; i++) {
+      var p = particles[i];
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0) p.x = canvas.width; if (p.x > canvas.width) p.x = 0;
+      if (p.y < 0) p.y = canvas.height; if (p.y > canvas.height) p.y = 0;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(' + p.color + ',' + p.alpha + ')'; ctx.fill();
+    }
+    for (var i = 0; i < particles.length; i++) {
+      for (var j = i + 1; j < particles.length; j++) {
+        var dx = particles[i].x - particles[j].x, dy = particles[i].y - particles[j].y;
+        var dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < 120) {
+          ctx.beginPath(); ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = 'rgba(122,162,247,' + (0.08 * (1 - dist/120)) + ')'; ctx.lineWidth = 0.5; ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize', function() { resize(); spawn(); });
+  resize(); spawn(); draw();
+})();
+
+(function() {
+  var els = document.querySelectorAll('.reveal');
+  var obs = new IntersectionObserver(function(entries) {
+    entries.forEach(function(e) { if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); } });
+  }, { threshold: 0.1 });
+  els.forEach(function(el) { obs.observe(el); });
+})();
+
+var THEMES = ['720','tokyo-night','dracula','gruvbox-dark','minimal-white'];
+var THEME_VARS = {
+  '720':          {'--bg':'#1A1B26','--surface':'#24283B','--surface2':'#2a2f45','--border':'#3b4170','--text':'#c0caf5','--muted':'#565f89','--accent':'#7AA2F7','--accent2':'#bb9af7','--gradient-1':'#7AA2F7','--gradient-2':'#bb9af7','--good':'#9ECE6A','--warn':'#E0AF68','--bad':'#F7768E'},
+  'tokyo-night':  {'--bg':'#1a1b2e','--surface':'#24283b','--surface2':'#414868','--border':'#3b4261','--text':'#c0caf5','--muted':'#565f89','--accent':'#7aa2f7','--accent2':'#bb9af7','--gradient-1':'#7aa2f7','--gradient-2':'#9ece6a','--good':'#9ece6a','--warn':'#e0af68','--bad':'#f7768e'},
+  'dracula':      {'--bg':'#282a36','--surface':'#383a59','--surface2':'#44475a','--border':'#6272a4','--text':'#f8f8f2','--muted':'#6272a4','--accent':'#bd93f9','--accent2':'#ff79c6','--gradient-1':'#bd93f9','--gradient-2':'#ff79c6','--good':'#50fa7b','--warn':'#f1fa8c','--bad':'#ff5555'},
+  'gruvbox-dark': {'--bg':'#282828','--surface':'#3c3836','--surface2':'#504945','--border':'#928374','--text':'#ebdbb2','--muted':'#928374','--accent':'#fabd2f','--accent2':'#d79921','--gradient-1':'#fabd2f','--gradient-2':'#d79921','--good':'#98971a','--warn':'#d79921','--bad':'#fb4934'},
+  'minimal-white':{'--bg':'#f8f7f4','--surface':'#ffffff','--surface2':'#f0ede8','--border':'#e5e3df','--text':'#1a1b26','--muted':'#787b8a','--accent':'#7AA2F7','--accent2':'#bb9af7','--gradient-1':'#7AA2F7','--gradient-2':'#bb9af7','--good':'#4c9a2e','--warn':'#d4991a','--bad':'#e05252'}
+};
+function setTheme(name) {
+  var vars = THEME_VARS[name]; if (!vars) return;
+  var root = document.documentElement;
+  Object.keys(vars).forEach(function(k) { root.style.setProperty(k, vars[k]); });
+  document.querySelectorAll('.theme-btn').forEach(function(btn, i) { btn.classList.toggle('active', THEMES[i] === name); });
+  localStorage.setItem('783-theme', name);
+}
+var saved = localStorage.getItem('783-theme');
+if (saved && THEME_VARS[saved]) setTheme(saved);
+</script>
+</body>
+</html>
